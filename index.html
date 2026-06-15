@@ -1,0 +1,2063 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>noted. — Dein täglicher Habit Tracker</title>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --surface: #ffffff;
+      --surface-2: #fafafa;
+      --border: rgba(0, 0, 0, 0.07);
+      --text-1: #1d1d1f;
+      --text-2: #6e6e73;
+      --text-3: #aeaeb2;
+      --accent: #0071e3;
+      --accent-bg: #e8f1fb;
+      --green: #34c759;
+      --amber: #ff9f0a;
+      --red: #ff3b30;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+      --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --surface: #1c1c1e;
+        --surface-2: #2c2c2e;
+        --border: rgba(255, 255, 255, 0.08);
+        --text-1: #f5f5f7;
+        --text-2: #98989d;
+        --text-3: #71717a;
+        --accent: #0a84ff;
+        --accent-bg: #0a3d82;
+      }
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text-1);
+      transition: background-color 0.3s, color 0.3s;
+      min-height: 100vh;
+    }
+
+    /* Onboarding Overlay */
+    .onboarding-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      opacity: 1;
+      transition: opacity 0.3s ease;
+    }
+
+    .onboarding-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .onboarding-card {
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 48px;
+      max-width: 400px;
+      width: 100%;
+      box-shadow: var(--shadow-md);
+      text-align: center;
+    }
+
+    .onboarding-logo {
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 32px;
+    }
+
+    .onboarding-heading {
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--text-1);
+      margin-bottom: 8px;
+    }
+
+    .onboarding-subtext {
+      font-size: 15px;
+      color: var(--text-2);
+      margin-bottom: 32px;
+    }
+
+    .onboarding-input {
+      width: 100%;
+      font-size: 17px;
+      padding: 14px 18px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface-2);
+      color: var(--text-1);
+      margin-bottom: 24px;
+      font-family: inherit;
+      transition: border-color 0.2s;
+    }
+
+    .onboarding-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .onboarding-input::placeholder {
+      color: var(--text-3);
+    }
+
+    .onboarding-button {
+      width: 100%;
+      font-size: 17px;
+      font-weight: 600;
+      padding: 14px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: white;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      font-family: inherit;
+    }
+
+    .onboarding-button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Main App */
+    .app {
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .app.visible {
+      opacity: 1;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(10px);
+      background-color: rgba(255, 255, 255, 0.8);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      header {
+        background-color: rgba(28, 28, 30, 0.8);
+      }
+    }
+
+    .header-content {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-1);
+    }
+
+    .tab-switcher {
+      display: flex;
+      gap: 8px;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 8px;
+    }
+
+    .tab-button {
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      cursor: pointer;
+      border-radius: 6px;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .tab-button.active {
+      background: var(--surface);
+      color: var(--text-1);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .settings-btn {
+      background: none;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      color: var(--text-2);
+      transition: color 0.2s;
+      position: relative;
+    }
+
+    .settings-btn:hover {
+      color: var(--text-1);
+    }
+
+    .settings-dropdown {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow-md);
+      min-width: 150px;
+      margin-top: 8px;
+      display: none;
+      z-index: 1000;
+    }
+
+    .settings-dropdown.active {
+      display: block;
+    }
+
+    .settings-option {
+      display: block;
+      width: 100%;
+      padding: 12px 16px;
+      background: none;
+      border: none;
+      color: var(--text-1);
+      font-size: 13px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      transition: background-color 0.2s;
+    }
+
+    .settings-option:first-child {
+      border-radius: 8px 8px 0 0;
+    }
+
+    .settings-option:last-child {
+      border-radius: 0 0 8px 8px;
+    }
+
+    .settings-option:hover {
+      background-color: var(--surface-2);
+    }
+
+    /* Main Content */
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 0 20px 80px;
+    }
+
+    /* Tab Content */
+    .tab-content {
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      pointer-events: none;
+    }
+
+    .tab-content.active {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    /* Today Tab */
+    .greeting {
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--text-1);
+      margin-top: 28px;
+      margin-bottom: 8px;
+    }
+
+    .date-display {
+      font-size: 15px;
+      color: var(--text-2);
+      margin-bottom: 24px;
+    }
+
+    .progress-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 24px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      border-radius: 4px;
+    }
+
+    .progress-fill.completed {
+      background: var(--green);
+    }
+
+    .progress-text {
+      font-size: 13px;
+      color: var(--text-2);
+      font-weight: 500;
+    }
+
+    .completion-banner {
+      background: var(--green);
+      color: white;
+      padding: 16px;
+      border-radius: 12px;
+      text-align: center;
+      font-weight: 600;
+      margin-bottom: 24px;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      font-size: 15px;
+    }
+
+    .completion-banner.show {
+      opacity: 1;
+    }
+
+    /* Habits Grid */
+    .habits-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 640px) {
+      .habits-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .habit-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      user-select: none;
+    }
+
+    .habit-card:hover {
+      border-color: var(--accent);
+    }
+
+    .habit-card.checked {
+      background: var(--surface-2);
+    }
+
+    .habit-card.checked .habit-label {
+      text-decoration: line-through;
+      color: var(--text-3);
+    }
+
+    .habit-checkbox {
+      width: 24px;
+      height: 24px;
+      min-width: 24px;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-2);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .habit-card:hover .habit-checkbox {
+      border-color: var(--accent);
+    }
+
+    .habit-card.checked .habit-checkbox {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .habit-checkbox-mark {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    .habit-checkbox-mark svg {
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      transition: opacity 0.22s;
+    }
+
+    .habit-card.checked .habit-checkbox-mark svg {
+      opacity: 1;
+    }
+
+    .habit-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .habit-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-1);
+      transition: all 0.2s;
+      word-break: break-word;
+    }
+
+    .habit-streak {
+      display: inline-block;
+      background: var(--accent-bg);
+      color: var(--accent);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-left: auto;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Custom Tasks */
+    .tasks-divider {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-3);
+      margin-top: 28px;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .task-input-group {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .task-input {
+      flex: 1;
+      font-size: 14px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--text-1);
+      font-family: inherit;
+      transition: border-color 0.2s;
+    }
+
+    .task-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .task-input::placeholder {
+      color: var(--text-3);
+    }
+
+    .task-add-btn {
+      width: 40px;
+      height: 40px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 600;
+      transition: all 0.2s;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .task-add-btn:hover {
+      opacity: 0.9;
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.2s;
+    }
+
+    .task-item:hover {
+      border-color: var(--accent);
+    }
+
+    .task-item.checked {
+      background: var(--surface-2);
+    }
+
+    .task-item.checked .task-label {
+      text-decoration: line-through;
+      color: var(--text-3);
+    }
+
+    .task-checkbox {
+      width: 20px;
+      height: 20px;
+      min-width: 20px;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-2);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .task-item:hover .task-checkbox {
+      border-color: var(--accent);
+    }
+
+    .task-item.checked .task-checkbox {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .task-checkbox-mark {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    .task-checkbox-mark svg {
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      transition: opacity 0.22s;
+    }
+
+    .task-item.checked .task-checkbox-mark svg {
+      opacity: 1;
+    }
+
+    .task-label {
+      flex: 1;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-1);
+      transition: all 0.2s;
+      word-break: break-word;
+    }
+
+    .task-delete {
+      background: none;
+      border: none;
+      color: var(--text-3);
+      cursor: pointer;
+      font-size: 16px;
+      opacity: 0;
+      transition: opacity 0.2s, color 0.2s;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+    }
+
+    .task-item:hover .task-delete {
+      opacity: 1;
+    }
+
+    .task-delete:hover {
+      color: var(--red);
+    }
+
+    /* Week Tab */
+    .week-container {
+      display: flex;
+      overflow-x: auto;
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 24px;
+      scroll-behavior: smooth;
+    }
+
+    .week-container::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    .week-container::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 2px;
+    }
+
+    .day-card {
+      flex: 0 0 calc((100% - 66px) / 7);
+      min-width: 80px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .day-card:hover {
+      border-color: var(--accent);
+    }
+
+    .day-card.today {
+      border-color: var(--accent);
+      border-width: 2px;
+      background: var(--accent-bg);
+    }
+
+    .day-name {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-2);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .day-date {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-1);
+      margin-bottom: 8px;
+    }
+
+    .day-completion {
+      font-size: 12px;
+      color: var(--text-2);
+      margin-bottom: 8px;
+    }
+
+    .day-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin: 0 auto;
+      transition: all 0.2s;
+    }
+
+    .day-indicator.red {
+      background: var(--red);
+    }
+
+    .day-indicator.amber {
+      background: var(--amber);
+    }
+
+    .day-indicator.green {
+      background: var(--green);
+    }
+
+    .week-detail {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: none;
+    }
+
+    .week-detail.show {
+      display: block;
+    }
+
+    .week-detail-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-1);
+      margin-bottom: 12px;
+    }
+
+    .week-detail-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .week-detail-item {
+      font-size: 13px;
+      color: var(--text-2);
+      padding: 8px 12px;
+      background: var(--surface-2);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .week-detail-item.done::before {
+      content: "✓";
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    .week-detail-item.missed::before {
+      content: "×";
+      color: var(--red);
+      font-weight: 600;
+    }
+
+    /* Progress Tab */
+    .progress-charts {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .chart-container {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .chart-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-2);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 16px;
+    }
+
+    .chart-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .donut-wrapper {
+      display: flex;
+      justify-content: center;
+      margin-top: 16px;
+    }
+
+    .sparkline-row {
+      display: flex;
+      overflow-x: auto;
+      gap: 12px;
+      padding-bottom: 12px;
+      scroll-behavior: smooth;
+    }
+
+    .sparkline-row::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    .sparkline-row::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 2px;
+    }
+
+    .sparkline-card {
+      flex: 0 0 120px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .sparkline-habit-label {
+      font-size: 11px;
+      color: var(--text-2);
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+
+    .sparkline-canvas {
+      width: 100px;
+      height: 28px;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .sparkline-streak {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--amber);
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .stat-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .stat-number {
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--text-1);
+      margin-bottom: 4px;
+    }
+
+    .stat-unit {
+      font-size: 13px;
+      color: var(--text-2);
+    }
+
+    /* Tooltip */
+    .chart-tooltip {
+      position: fixed;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      color: var(--text-1);
+      box-shadow: var(--shadow-md);
+      pointer-events: none;
+      display: none;
+      white-space: nowrap;
+      z-index: 1000;
+    }
+
+    .chart-tooltip.show {
+      display: block;
+    }
+
+    /* Confetti Canvas */
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* Mobile Bottom Bar */
+    @media (max-width: 640px) {
+      .container {
+        padding-bottom: 80px;
+      }
+
+      header {
+        position: fixed;
+        bottom: 0;
+        top: auto;
+        width: 100%;
+        border-bottom: none;
+        border-top: 1px solid var(--border);
+      }
+
+      .header-content {
+        gap: 0;
+      }
+
+      .logo {
+        position: absolute;
+        left: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: auto;
+      }
+
+      .tab-switcher {
+        flex: 1;
+        justify-content: center;
+        margin: 0;
+        background: transparent;
+        padding: 0;
+        gap: 0;
+      }
+
+      .tab-button {
+        flex: 1;
+        padding: 12px 8px;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        font-size: 12px;
+      }
+
+      .tab-button.active {
+        background: transparent;
+        color: var(--accent);
+        border-bottom: 2px solid var(--accent);
+      }
+
+      .settings-btn {
+        position: absolute;
+        right: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+
+      .day-card {
+        flex: 0 0 calc((100vw - 40px) / 4);
+        min-width: 70px;
+      }
+
+      .stats-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Animations */
+    @media (prefers-reduced-motion: no-preference) {
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      @keyframes slideDown {
+        from {
+          transform: translateY(-10px);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+
+      .completion-banner.show {
+        animation: slideDown 0.3s ease;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Onboarding Overlay -->
+  <div class="onboarding-overlay" id="onboardingOverlay">
+    <div class="onboarding-card">
+      <div class="onboarding-logo">noted.</div>
+      <h1 class="onboarding-heading">Wie heißt du?</h1>
+      <p class="onboarding-subtext">Damit ich dich richtig begrüßen kann.</p>
+      <input
+        type="text"
+        class="onboarding-input"
+        id="onboardingInput"
+        placeholder="Dein Name…"
+        autocomplete="off"
+      >
+      <button class="onboarding-button" id="onboardingButton" disabled>Loslegen →</button>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div class="app" id="app">
+    <!-- Header -->
+    <header>
+      <div class="header-content">
+        <div class="logo">noted.</div>
+        <div class="tab-switcher">
+          <button class="tab-button active" data-tab="today">Heute</button>
+          <button class="tab-button" data-tab="week">Woche</button>
+          <button class="tab-button" data-tab="progress">Progress</button>
+        </div>
+        <button class="settings-btn" id="settingsBtn">⚙</button>
+        <div class="settings-dropdown" id="settingsDropdown">
+          <button class="settings-option" id="changeNameBtn">Name ändern</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="container">
+      <!-- Today Tab -->
+      <div class="tab-content active" id="tabToday">
+        <div class="greeting" id="greeting"></div>
+        <div class="date-display" id="dateDisplay"></div>
+
+        <div class="completion-banner" id="completionBanner">
+          Heutiger Hustle abgeschlossen 🔥
+        </div>
+
+        <div class="progress-section">
+          <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="progress-text" id="progressText">0 / 10 erledigt</div>
+        </div>
+
+        <div class="habits-grid" id="habitsGrid"></div>
+
+        <div class="tasks-divider">Eigene Aufgaben</div>
+        <div class="task-input-group">
+          <input
+            type="text"
+            class="task-input"
+            id="taskInput"
+            placeholder="Aufgabe für heute hinzufügen…"
+          >
+          <button class="task-add-btn" id="taskAddBtn">+</button>
+        </div>
+        <div class="task-list" id="taskList"></div>
+      </div>
+
+      <!-- Week Tab -->
+      <div class="tab-content" id="tabWeek">
+        <div class="week-container" id="weekContainer"></div>
+        <div class="week-detail" id="weekDetail"></div>
+      </div>
+
+      <!-- Progress Tab -->
+      <div class="tab-content" id="tabProgress">
+        <div class="progress-charts">
+          <div class="chart-container">
+            <div class="chart-title">Wöchentlicher Fortschritt</div>
+            <canvas id="barChartCanvas" class="chart-canvas"></canvas>
+          </div>
+
+          <div class="chart-container">
+            <div class="chart-title">Heute</div>
+            <div class="donut-wrapper">
+              <canvas id="donutCanvas" class="chart-canvas" width="200" height="200"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-container">
+            <div class="chart-title">Gewohnheiten Übersicht</div>
+            <div class="sparkline-row" id="sparklinesRow"></div>
+          </div>
+
+          <div class="stats-row" id="statsRow"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Tooltip -->
+  <div class="chart-tooltip" id="tooltip"></div>
+
+  <script>
+    /* ============================================
+       CONSTANTS & CONFIGURATION
+       ============================================ */
+
+    const HABITS = [
+      { id: 0, emoji: "📖", label: "Fahrschultheorie lernen — 30 min" },
+      { id: 1, emoji: "🏃", label: "Cardio" },
+      { id: 2, emoji: "🛏️", label: "Bett machen" },
+      { id: 3, emoji: "💧", label: "Trinken — 3,5 Liter Wasser" },
+      { id: 4, emoji: "📱", label: "App machen" },
+      { id: 5, emoji: "🎓", label: "Cambridge" },
+      { id: 6, emoji: "💪", label: "Gym" },
+      { id: 7, emoji: "🧘", label: "Dehnen" },
+      { id: 8, emoji: "📚", label: "Lesen" },
+      { id: 9, emoji: "✅", label: "Daily check-in" }
+    ];
+
+    const WEEKDAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+    const WEEKDAYS_SHORT = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+
+    /* ============================================
+       UTILITY FUNCTIONS
+       ============================================ */
+
+    function getColorVars() {
+      const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      return {
+        bg: isDark ? "#000000" : "#f5f5f7",
+        surface: isDark ? "#1c1c1e" : "#ffffff",
+        surface2: isDark ? "#2c2c2e" : "#fafafa",
+        border: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.07)",
+        text1: isDark ? "#f5f5f7" : "#1d1d1f",
+        text2: isDark ? "#98989d" : "#6e6e73",
+        text3: isDark ? "#71717a" : "#aeaeb2",
+        accent: isDark ? "#0a84ff" : "#0071e3",
+        accentBg: isDark ? "#0a3d82" : "#e8f1fb",
+        green: "#34c759",
+        amber: "#ff9f0a",
+        red: "#ff3b30"
+      };
+    }
+
+    function hexToRgb(hex) {
+      const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+      return result ? [
+        parseInt(result[1], 16),
+        parseInt(result[2], 16),
+        parseInt(result[3], 16)
+      ] : [0, 0, 0];
+    }
+
+    function getDateKey(date = new Date()) {
+      return date.toISOString().split("T")[0];
+    }
+
+    function getWeekMonday() {
+      const now = new Date();
+      const day = now.getDay();
+      const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+      return new Date(now.setDate(diff));
+    }
+
+    function formatDateDE(date) {
+      const options = { weekday: "long", year: "numeric", month: "long", day: "numeric" };
+      return new Intl.DateTimeFormat("de-DE", options).format(date);
+    }
+
+    function getGreeting(name) {
+      const hour = new Date().getHours();
+      let greeting, emoji;
+
+      if (hour >= 5 && hour < 12) {
+        greeting = `Guten Morgen, ${name}`;
+        emoji = "☀️";
+      } else if (hour >= 12 && hour < 18) {
+        greeting = `Guten Mittag, ${name}`;
+        emoji = "🌤";
+      } else {
+        greeting = `Guten Abend, ${name}`;
+        emoji = "🌙";
+      }
+
+      return `${greeting} ${emoji}`;
+    }
+
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function capitalizeFirst(str) {
+      return str.trim().charAt(0).toUpperCase() + str.trim().slice(1).toLowerCase();
+    }
+
+    /* ============================================
+       STORAGE & STATE MANAGEMENT
+       ============================================ */
+
+    function loadName() {
+      return localStorage.getItem("noted_name");
+    }
+
+    function saveName(name) {
+      localStorage.setItem("noted_name", capitalizeFirst(name));
+    }
+
+    function loadDayState(key = getDateKey()) {
+      const data = localStorage.getItem(`noted_day_${key}`);
+      if (!data) return Array(10).fill(false);
+      return JSON.parse(data);
+    }
+
+    function saveDayState(state, key = getDateKey()) {
+      localStorage.setItem(`noted_day_${key}`, JSON.stringify(state));
+    }
+
+    function loadCustomTasks(key = getDateKey()) {
+      const data = localStorage.getItem(`noted_custom_${key}`);
+      return data ? JSON.parse(data) : [];
+    }
+
+    function saveCustomTasks(tasks, key = getDateKey()) {
+      localStorage.setItem(`noted_custom_${key}`, JSON.stringify(tasks));
+    }
+
+    function loadStreaks() {
+      const data = localStorage.getItem("noted_streaks");
+      return data ? JSON.parse(data) : HABITS.map(h => ({ id: h.id, streak: 0 }));
+    }
+
+    function saveStreaks(streaks) {
+      localStorage.setItem("noted_streaks", JSON.stringify(streaks));
+    }
+
+    function loadHabitHistory(habitId) {
+      const data = localStorage.getItem(`noted_history_${habitId}`);
+      return data ? JSON.parse(data) : {};
+    }
+
+    function saveHabitHistory(habitId, history) {
+      localStorage.setItem(`noted_history_${habitId}`, JSON.stringify(history));
+    }
+
+    /* ============================================
+       HABIT & STREAK LOGIC
+       ============================================ */
+
+    function updateStreaks(habitId, isDone) {
+      const streaks = loadStreaks();
+      const today = getDateKey();
+      const history = loadHabitHistory(habitId);
+
+      history[today] = isDone;
+
+      if (isDone) {
+        let streak = 1;
+        let checkDate = new Date();
+        checkDate.setDate(checkDate.getDate() - 1);
+
+        while (history[getDateKey(checkDate)]) {
+          streak++;
+          checkDate.setDate(checkDate.getDate() - 1);
+        }
+
+        const habit = streaks.find(h => h.id === habitId);
+        if (habit) habit.streak = streak;
+      } else {
+        const habit = streaks.find(h => h.id === habitId);
+        if (habit) habit.streak = 0;
+      }
+
+      saveStreaks(streaks);
+      saveHabitHistory(habitId, history);
+    }
+
+    function getStreakForHabit(habitId) {
+      const streaks = loadStreaks();
+      const habit = streaks.find(h => h.id === habitId);
+      return habit ? habit.streak : 0;
+    }
+
+    /* ============================================
+       CHART DRAWING & ANIMATION
+       ============================================ */
+
+    function drawBarChart(canvas, weekData) {
+      const ctx = canvas.getContext("2d");
+      const colors = getColorVars();
+      const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+      canvas.width = canvas.offsetWidth * window.devicePixelRatio;
+      canvas.height = 200 * window.devicePixelRatio;
+      ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+      const canvasWidth = canvas.offsetWidth;
+      const canvasHeight = 200;
+      const padding = 40;
+      const barWidth = (canvasWidth - padding * 2) / 7;
+      const chartHeight = canvasHeight - padding * 2;
+
+      let startTime = null;
+      const duration = 700;
+
+      function animateFrame(timestamp) {
+        if (!startTime) startTime = timestamp;
+        const elapsed = timestamp - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const easedProgress = easeOutCubic(progress);
+
+        ctx.fillStyle = colors.bg;
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+        // Draw gridlines
+        ctx.strokeStyle = isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)";
+        ctx.lineWidth = 1;
+        [0, 0.5, 1].forEach(pct => {
+          const y = canvasHeight - padding - pct * chartHeight;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(padding, y);
+          ctx.lineTo(canvasWidth - padding, y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = colors.text2;
+          ctx.font = '11px system-ui';
+          ctx.textAlign = 'right';
+          ctx.fillText((pct * 100).toFixed(0) + '%', padding - 8, y + 4);
+        });
+
+        // Draw x-axis
+        ctx.strokeStyle = colors.border;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(padding, canvasHeight - padding);
+        ctx.lineTo(canvasWidth - padding, canvasHeight - padding);
+        ctx.stroke();
+
+        // Draw bars
+        weekData.forEach((pct, idx) => {
+          const x = padding + idx * barWidth + barWidth * 0.1;
+          const barHeight = chartHeight * pct * easedProgress;
+          const baseY = canvasHeight - padding;
+
+          // Background bar
+          ctx.fillStyle = isDark ? "rgba(10,132,255,0.1)" : "rgba(0,113,227,0.1)";
+          ctx.fillRect(x, baseY - chartHeight, barWidth * 0.8, chartHeight);
+
+          // Foreground bar
+          const isToday = idx === new Date().getDay() || (idx === 0 && new Date().getDay() === 6);
+          ctx.fillStyle = isToday ? colors.accent : colors.accent;
+          ctx.fillRect(x, baseY - barHeight, barWidth * 0.8, barHeight);
+
+          // Label
+          const labelY = baseY + 20;
+          ctx.fillStyle = colors.text2;
+          ctx.font = '12px system-ui';
+          ctx.textAlign = 'center';
+          ctx.fillText(Math.round(pct * 100) + '%', x + barWidth * 0.4, labelY);
+
+          // Day label
+          ctx.fillStyle = colors.text2;
+          ctx.font = '11px system-ui';
+          ctx.fillText(WEEKDAYS_SHORT[idx], x + barWidth * 0.4, canvasHeight - padding + 18);
+        });
+
+        if (progress < 1) {
+          requestAnimationFrame(animateFrame);
+        }
+      }
+
+      requestAnimationFrame(animateFrame);
+    }
+
+    function drawDonut(canvas, pct) {
+      const ctx = canvas.getContext("2d");
+      const colors = getColorVars();
+
+      let startTime = null;
+      const startDelay = 200;
+      const duration = 900;
+
+      function animateFrame(timestamp) {
+        if (!startTime) startTime = timestamp;
+        const elapsed = Math.max(0, timestamp - startTime - startDelay);
+        const progress = Math.min(elapsed / duration, 1);
+        const easedProgress = easeOutCubic(progress);
+
+        const centerX = 100;
+        const centerY = 100;
+        const outerRadius = 80;
+        const innerRadius = 64;
+        const lineWidth = 16;
+
+        ctx.clearRect(0, 0, 200, 200);
+
+        const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+        // Background arc
+        ctx.strokeStyle = isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)";
+        ctx.lineWidth = lineWidth;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, (outerRadius + innerRadius) / 2, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Foreground arc
+        const endAngle = (Math.PI * 2 * pct * easedProgress) - Math.PI / 2;
+        ctx.shadowColor = isDark ? "rgba(10,132,255,0.3)" : "rgba(0,113,227,0.2)";
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+
+        ctx.strokeStyle = pct === 1 ? colors.green : (isDark ? "#0a84ff" : "#0071e3");
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, (outerRadius + innerRadius) / 2, -Math.PI / 2, endAngle);
+        ctx.stroke();
+
+        ctx.shadowColor = "transparent";
+
+        // Center text
+        ctx.fillStyle = colors.text1;
+        ctx.font = '600 32px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(Math.round(pct * 100) + '%', centerX, centerY - 10);
+
+        ctx.fillStyle = colors.text2;
+        ctx.font = '400 13px system-ui';
+        ctx.fillText('heute', centerX, centerY + 15);
+
+        if (progress < 1) {
+          requestAnimationFrame(animateFrame);
+        }
+      }
+
+      requestAnimationFrame(animateFrame);
+    }
+
+    function drawSparkline(canvas, weekData) {
+      const ctx = canvas.getContext("2d");
+      const colors = getColorVars();
+
+      let startTime = null;
+      const duration = 600;
+
+      function animateFrame(timestamp) {
+        if (!startTime) startTime = timestamp;
+        const elapsed = timestamp - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+
+        const width = canvas.width;
+        const height = canvas.height;
+        const padding = 4;
+        const dotRadius = 4;
+
+        ctx.clearRect(0, 0, width, height);
+
+        const points = weekData.map((done, idx) => ({
+          x: padding + (idx / 6) * (width - padding * 2),
+          y: height / 2,
+          done
+        }));
+
+        // Draw line
+        ctx.strokeStyle = colors.accent;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+
+        const visiblePoints = Math.ceil((points.length - 1) * progress) + 1;
+        points.slice(0, visiblePoints).forEach((p, idx) => {
+          if (idx === 0) {
+            ctx.moveTo(p.x, p.y);
+          } else {
+            ctx.lineTo(p.x, p.y);
+          }
+        });
+        ctx.stroke();
+
+        // Draw dots
+        points.forEach((p, idx) => {
+          if (idx < visiblePoints) {
+            if (p.done) {
+              ctx.fillStyle = colors.accent;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, dotRadius, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.strokeStyle = colors.text3;
+              ctx.lineWidth = 1.5;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+        });
+
+        if (progress < 1) {
+          requestAnimationFrame(animateFrame);
+        }
+      }
+
+      requestAnimationFrame(animateFrame);
+    }
+
+    /* ============================================
+       CONFETTI
+       ============================================ */
+
+    function triggerConfetti() {
+      const canvas = document.getElementById("confetti-canvas");
+      if (!canvas) return;
+
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const ctx = canvas.getContext("2d");
+
+      const particles = [];
+      const colors = [
+        "#0071e3", "#34c759", "#ff9f0a", "#ff3b30", "#5ac8fa",
+        "#4cd964", "#ff2d55", "#af52de", "#a2845e", "#00c7be"
+      ];
+
+      for (let i = 0; i < 80; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height - canvas.height,
+          width: Math.random() * 8 + 4,
+          height: Math.random() * 8 + 4,
+          vx: Math.random() * 4 - 2,
+          vy: Math.random() * 6 + 2,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * Math.PI * 2,
+          rotationSpeed: Math.random() * 0.1 - 0.05
+        });
+      }
+
+      let startTime = null;
+      const duration = 2500;
+
+      function animate(timestamp) {
+        if (!startTime) startTime = timestamp;
+        const elapsed = timestamp - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.1;
+          p.rotation += p.rotationSpeed;
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = Math.max(0, 1 - progress * 1.2);
+          ctx.fillRect(-p.width / 2, -p.height / 2, p.width, p.height);
+          ctx.restore();
+        });
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          canvas.style.display = "none";
+        }
+      }
+
+      canvas.style.display = "block";
+      requestAnimationFrame(animate);
+    }
+
+    /* ============================================
+       RENDERING FUNCTIONS
+       ============================================ */
+
+    function renderGreeting(name) {
+      const greeting = document.getElementById("greeting");
+      greeting.textContent = getGreeting(name);
+
+      const dateDisplay = document.getElementById("dateDisplay");
+      dateDisplay.textContent = formatDateDE(new Date());
+    }
+
+    function createCheckmarkSVG() {
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>`;
+    }
+
+    function renderHabits() {
+      const state = loadDayState();
+      const grid = document.getElementById("habitsGrid");
+      grid.innerHTML = "";
+
+      HABITS.forEach(habit => {
+        const isChecked = state[habit.id];
+        const streak = getStreakForHabit(habit.id);
+
+        const card = document.createElement("div");
+        card.className = `habit-card ${isChecked ? "checked" : ""}`;
+        card.dataset.habitId = habit.id;
+
+        card.innerHTML = `
+          <div class="habit-checkbox">
+            <div class="habit-checkbox-mark">${createCheckmarkSVG()}</div>
+          </div>
+          <div class="habit-info">
+            <div class="habit-label">${habit.emoji} ${habit.label}</div>
+          </div>
+          <div class="habit-streak">🔥 ${streak}</div>
+        `;
+
+        card.addEventListener("click", () => toggleHabit(habit.id));
+        grid.appendChild(card);
+      });
+    }
+
+    function toggleHabit(habitId) {
+      const state = loadDayState();
+      state[habitId] = !state[habitId];
+      saveDayState(state);
+      updateStreaks(habitId, state[habitId]);
+
+      renderHabits();
+      updateProgress();
+
+      // Re-draw charts if progress tab is active
+      if (isProgressTabActive) {
+        renderProgress();
+      }
+    }
+
+    function updateProgress() {
+      const state = loadDayState();
+      const completed = state.filter(Boolean).length;
+      const total = state.length;
+
+      document.getElementById("progressText").textContent = `${completed} / ${total} erledigt`;
+      const percentage = completed / total;
+      const fill = document.getElementById("progressFill");
+      fill.style.width = (percentage * 100) + "%";
+
+      if (completed === total && percentage > 0) {
+        fill.classList.add("completed");
+        document.getElementById("completionBanner").classList.add("show");
+        triggerConfetti();
+      } else {
+        fill.classList.remove("completed");
+        document.getElementById("completionBanner").classList.remove("show");
+      }
+    }
+
+    function renderCustomTasks() {
+      const tasks = loadCustomTasks();
+      const list = document.getElementById("taskList");
+      list.innerHTML = "";
+
+      tasks.forEach((task, idx) => {
+        const item = document.createElement("div");
+        item.className = `task-item ${task.done ? "checked" : ""}`;
+
+        item.innerHTML = `
+          <div class="task-checkbox">
+            <div class="task-checkbox-mark">${createCheckmarkSVG()}</div>
+          </div>
+          <div class="task-label">${task.label}</div>
+          <button class="task-delete">×</button>
+        `;
+
+        item.querySelector(".task-checkbox").addEventListener("click", () => {
+          task.done = !task.done;
+          saveCustomTasks(tasks);
+          renderCustomTasks();
+        });
+
+        item.querySelector(".task-delete").addEventListener("click", () => {
+          tasks.splice(idx, 1);
+          saveCustomTasks(tasks);
+          renderCustomTasks();
+        });
+
+        list.appendChild(item);
+      });
+    }
+
+    function addCustomTask() {
+      const input = document.getElementById("taskInput");
+      const label = input.value.trim();
+      if (!label) return;
+
+      const tasks = loadCustomTasks();
+      tasks.push({ label, done: false });
+      saveCustomTasks(tasks);
+
+      input.value = "";
+      renderCustomTasks();
+    }
+
+    function renderWeek() {
+      const container = document.getElementById("weekContainer");
+      container.innerHTML = "";
+
+      const monday = getWeekMonday();
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      for (let i = 0; i < 7; i++) {
+        const date = new Date(monday);
+        date.setDate(date.getDate() + i);
+
+        const dateKey = getDateKey(date);
+        const state = loadDayState(dateKey);
+        const completed = state.filter(Boolean).length;
+
+        let indicator = "red";
+        if (completed >= 5 && completed < 10) indicator = "amber";
+        if (completed === 10) indicator = "green";
+
+        const isToday = date.toDateString() === today.toDateString();
+
+        const card = document.createElement("div");
+        card.className = `day-card ${isToday ? "today" : ""}`;
+        card.dataset.dateKey = dateKey;
+
+        card.innerHTML = `
+          <div class="day-name">${WEEKDAYS_SHORT[i]}</div>
+          <div class="day-date">${date.getDate()}</div>
+          <div class="day-completion">${completed}/10</div>
+          <div class="day-indicator ${indicator}"></div>
+        `;
+
+        card.addEventListener("click", () => showWeekDetail(dateKey));
+        container.appendChild(card);
+      }
+    }
+
+    function showWeekDetail(dateKey) {
+      const state = loadDayState(dateKey);
+      const detail = document.getElementById("weekDetail");
+
+      const date = new Date(dateKey + "T00:00:00");
+      detail.innerHTML = `
+        <div class="week-detail-title">${formatDateDE(date)}</div>
+        <div class="week-detail-list">
+          ${HABITS.map((h, idx) => `
+            <div class="week-detail-item ${state[idx] ? "done" : "missed"}">
+              ${h.emoji} ${h.label}
+            </div>
+          `).join("")}
+        </div>
+      `;
+      detail.classList.add("show");
+    }
+
+    let isProgressTabActive = false;
+
+    function renderProgress() {
+      isProgressTabActive = true;
+
+      const monday = getWeekMonday();
+      const weekData = [];
+
+      for (let i = 0; i < 7; i++) {
+        const date = new Date(monday);
+        date.setDate(date.getDate() + i);
+        const dateKey = getDateKey(date);
+        const state = loadDayState(dateKey);
+        const completed = state.filter(Boolean).length;
+        weekData.push(completed / 10);
+      }
+
+      // Bar chart
+      const barCanvas = document.getElementById("barChartCanvas");
+      barCanvas.width = barCanvas.offsetWidth;
+      barCanvas.height = 200;
+      drawBarChart(barCanvas, weekData);
+
+      // Donut
+      const today = getDateKey();
+      const todayState = loadDayState(today);
+      const todayCompletion = todayState.filter(Boolean).length / 10;
+      const donutCanvas = document.getElementById("donutCanvas");
+      drawDonut(donutCanvas, todayCompletion);
+
+      // Sparklines
+      const sparklinesRow = document.getElementById("sparklinesRow");
+      sparklinesRow.innerHTML = "";
+
+      HABITS.forEach(habit => {
+        const history = loadHabitHistory(habit.id);
+        const sparklineData = [];
+
+        for (let i = 0; i < 7; i++) {
+          const date = new Date(monday);
+          date.setDate(date.getDate() + i);
+          const dateKey = getDateKey(date);
+          sparklineData.push(!!history[dateKey]);
+        }
+
+        const card = document.createElement("div");
+        card.className = "sparkline-card";
+
+        const canvasId = `sparkline-${habit.id}`;
+        const streak = getStreakForHabit(habit.id);
+
+        card.innerHTML = `
+          <div class="sparkline-habit-label">${habit.emoji} ${habit.label}</div>
+          <canvas id="${canvasId}" class="sparkline-canvas" width="100" height="28"></canvas>
+          <div class="sparkline-streak">🔥 ${streak} Tage</div>
+        `;
+
+        sparklinesRow.appendChild(card);
+
+        requestAnimationFrame(() => {
+          const canvas = document.getElementById(canvasId);
+          if (canvas) drawSparkline(canvas, sparklineData);
+        });
+      });
+
+      // Stats
+      const allStreaks = loadStreaks();
+      const maxStreak = Math.max(...allStreaks.map(s => s.streak), 0);
+
+      const weekAverage = weekData.reduce((a, b) => a + b, 0) / 7;
+      const todayPct = todayCompletion;
+
+      const statsRow = document.getElementById("statsRow");
+      statsRow.innerHTML = `
+        <div class="stat-card">
+          <div class="stat-label">Längste Streak</div>
+          <div class="stat-number">${maxStreak}</div>
+          <div class="stat-unit">Tage</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Ø Diese Woche</div>
+          <div class="stat-number">${Math.round(weekAverage * 100)}</div>
+          <div class="stat-unit">%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Heute</div>
+          <div class="stat-number">${Math.round(todayPct * 100)}</div>
+          <div class="stat-unit">%</div>
+        </div>
+      `;
+    }
+
+    /* ============================================
+       TAB SWITCHING
+       ============================================ */
+
+    function switchTab(tabName) {
+      // Hide all tabs
+      document.querySelectorAll(".tab-content").forEach(tab => {
+        tab.classList.remove("active");
+      });
+
+      // Show selected tab
+      const selectedTab = document.getElementById(`tab${tabName.charAt(0).toUpperCase() + tabName.slice(1)}`);
+      if (selectedTab) {
+        selectedTab.classList.add("active");
+      }
+
+      // Update button states
+      document.querySelectorAll(".tab-button").forEach(btn => {
+        btn.classList.remove("active");
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add("active");
+        }
+      });
+
+      if (tabName === "progress") {
+        renderProgress();
+      } else {
+        isProgressTabActive = false;
+      }
+    }
+
+    /* ============================================
+       ONBOARDING
+       ============================================ */
+
+    function showOnboarding() {
+      const overlay = document.getElementById("onboardingOverlay");
+      const input = document.getElementById("onboardingInput");
+      const button = document.getElementById("onboardingButton");
+
+      overlay.classList.remove("hidden");
+
+      input.addEventListener("input", () => {
+        button.disabled = !input.value.trim();
+      });
+
+      button.addEventListener("click", submitOnboarding);
+      input.addEventListener("keypress", e => {
+        if (e.key === "Enter") submitOnboarding();
+      });
+
+      input.focus();
+    }
+
+    function submitOnboarding() {
+      const input = document.getElementById("onboardingInput");
+      const name = input.value.trim();
+      if (!name) return;
+
+      saveName(name);
+
+      const overlay = document.getElementById("onboardingOverlay");
+      overlay.style.opacity = "0";
+
+      setTimeout(() => {
+        overlay.classList.add("hidden");
+        const app = document.getElementById("app");
+        app.classList.add("visible");
+        initApp();
+      }, 300);
+    }
+
+    /* ============================================
+       SETTINGS
+       ============================================ */
+
+    function setupSettings() {
+      const settingsBtn = document.getElementById("settingsBtn");
+      const dropdown = document.getElementById("settingsDropdown");
+      const changeNameBtn = document.getElementById("changeNameBtn");
+
+      settingsBtn.addEventListener("click", e => {
+        e.stopPropagation();
+        dropdown.classList.toggle("active");
+      });
+
+      document.addEventListener("click", () => {
+        dropdown.classList.remove("active");
+      });
+
+      changeNameBtn.addEventListener("click", () => {
+        localStorage.removeItem("noted_name");
+        location.reload();
+      });
+    }
+
+    /* ============================================
+       INITIALIZATION
+       ============================================ */
+
+    function initApp() {
+      const name = loadName();
+
+      renderGreeting(name);
+      renderHabits();
+      updateProgress();
+      renderCustomTasks();
+      renderWeek();
+
+      setupSettings();
+
+      // Tab switching
+      document.querySelectorAll(".tab-button").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      // Task input
+      const taskInput = document.getElementById("taskInput");
+      const taskAddBtn = document.getElementById("taskAddBtn");
+
+      taskAddBtn.addEventListener("click", addCustomTask);
+      taskInput.addEventListener("keypress", e => {
+        if (e.key === "Enter") addCustomTask();
+      });
+
+      // Keyboard shortcuts
+      document.addEventListener("keydown", e => {
+        if (!isNaN(e.key) && (e.ctrlKey || e.metaKey)) {
+          const habitId = parseInt(e.key) === 0 ? 9 : parseInt(e.key) - 1;
+          if (habitId < HABITS.length) {
+            toggleHabit(habitId);
+          }
+        }
+      });
+
+      // Canvas resize
+      let resizeTimer;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          if (isProgressTabActive) {
+            renderProgress();
+          }
+        }, 200);
+      });
+
+      // Midnight reset
+      checkMidnightReset();
+      setInterval(checkMidnightReset, 60000);
+    }
+
+    function checkMidnightReset() {
+      const lastDate = sessionStorage.getItem("noted_last_date");
+      const today = getDateKey();
+
+      if (lastDate !== today) {
+        sessionStorage.setItem("noted_last_date", today);
+
+        // Refresh all data for new day
+        if (document.getElementById("app").classList.contains("visible")) {
+          const name = loadName();
+          renderGreeting(name);
+          renderHabits();
+          updateProgress();
+          renderCustomTasks();
+          renderWeek();
+
+          if (isProgressTabActive) {
+            renderProgress();
+          }
+        }
+      }
+    }
+
+    /* ============================================
+       APP BOOTSTRAP
+       ============================================ */
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const name = loadName();
+
+      if (!name) {
+        showOnboarding();
+      } else {
+        document.getElementById("app").classList.add("visible");
+        initApp();
+      }
+    });
+  </script>
+</body>
+</html>
